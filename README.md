@@ -430,3 +430,4 @@ All configuration is via environment variables passed to the container.
 <!-- rebuild docker: 2026-05-21; rl-protect 1.0.3.0 -->
 <!-- rebuild docker: 2026-10-08; rl-protect 1.1.1.0 -->
 <!-- rebuild docker: 2026-10-22; rl-protect 1.2.0.0 -->
+<!-- rebuild docker: 2026-12-03; rl-protect 1.3.0.0 -->
