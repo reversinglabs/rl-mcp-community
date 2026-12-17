@@ -56,7 +56,7 @@ Scan open source packages for supply chain risk. Call this tool before adding, r
 
 *   `report_name` (str, required): A descriptive name for the report (e.g. `"express-scan"`, `"deps-update"`). A random suffix is appended automatically to avoid collisions.
 *   `profile` (str, optional): Scanning profile keyword (`minimal`, `baseline`, `hardened`) or path to a custom profile. Default: `hardened`.
-*   `check_deps` (str, optional): Comma-separated dependency scopes to scan. Must include `release` or `develop`. Values: `release`, `develop`, `optional`, `transitive`. Default: `release` only.
+*   `check_deps` (str, optional): Comma-separated dependency scopes to scan. Must include `release`. Values: `release`, `transitive`. Default: `release` only. Looked-up dependencies of a PURL carry no development or optional label, so `develop` and `optional` are ignored with a warning.
 
 The arguments below select a specific artifact for a target platform, so the scan assesses the file that would actually be installed rather than the package as a whole. They apply to PyPI packages only. See [Artifact selection](#artifact-selection).
 
@@ -91,7 +91,17 @@ A compact JSON summary. Use `rl_protect_summarize` for full assessment detail on
 
 #### `rl_protect_scan_manifest`
 
-Scan a manifest or lock file for supply chain risk. The file must be accessible inside the container via a volume mount. Supported files are listed at [package-manifest-coverage](https://docs.secure.software/concepts/package-manifest-coverage).
+Scan a manifest or lock file for supply chain risk. The file must be accessible inside the container via a volume mount. Supported files are listed at [package-manifest-coverage](https://docs.secure.software/concepts/package-manifest-coverage):
+
+| Ecosystem | Files |
+| --        | --    |
+| Node.js   | `package.json`, `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock` (Classic) |
+| Python    | `requirements.txt`, `pyproject.toml`, `setup.cfg`, `poetry.lock`, `uv.lock` |
+| Ruby      | `Gemfile`, `gemspec`, `Gemfile.lock` |
+| .NET      | `packages.config` |
+| Java      | `pom.xml` |
+
+Any `.txt` file whose name contains `requirements` (`requirements-dev.txt`, `test-requirements.txt`, ...) is read as `requirements.txt`.
 
 **Arguments:**
 
@@ -99,7 +109,8 @@ Scan a manifest or lock file for supply chain risk. The file must be accessible 
 *   `report_name` (str, required): A descriptive name for the report.
 *   `profile` (str, optional): Scanning profile keyword or path. If not specified, the predefined `hardened` profile is used by default.
 *   `check_deps` (str, optional): Comma-separated dependency scopes to scan. Must include `release` or `develop`. Values: `release`, `develop`, `optional`, `transitive`. Default: `release` only.
-*   `target_python`, `target_platform`, `target_os`, `target_arch`, `target_libc`, `target_implementation`, `target_abi` (str, optional): Artifact selection, as described for [`rl_protect_scan`](#rl_protect_scan). PyPI packages only, so they have no effect on a `package.json` or `Gemfile` scan.
+*   `manifest_format` (str, optional): The manifest type to read the file as, for a file whose name is not one of the supported names, e.g. `"requirements.txt"` for `/project/deps.txt`. Takes any file name from the table above.
+*   `target_python`, `target_platform`, `target_os`, `target_arch`, `target_libc`, `target_implementation`, `target_abi` (str, optional): Artifact selection, as described for [`rl_protect_scan`](#rl_protect_scan). PyPI packages only, so they have no effect on a `package.json`, `Gemfile`, `packages.config` or `pom.xml` scan.
 
 **Returns:**
 
@@ -430,4 +441,4 @@ All configuration is via environment variables passed to the container.
 <!-- rebuild docker: 2026-05-21; rl-protect 1.0.3.0 -->
 <!-- rebuild docker: 2026-10-08; rl-protect 1.1.1.0 -->
 <!-- rebuild docker: 2026-10-22; rl-protect 1.2.0.0 -->
-<!-- rebuild docker: 2026-12-03; rl-protect 1.3.0.0 -->
+<!-- rebuild docker: 2026-12-17; rl-protect 1.3.2.0 -->

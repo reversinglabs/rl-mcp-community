@@ -326,9 +326,11 @@ async def rl_protect_scan(
         purls: Comma-separated package PURLs to scan.
         report_name: A descriptive name for this report (e.g. "express-scan", "deps-update").
         profile: Scanning profile keyword (minimum, baseline, hardened) or path.
-        check_deps: Comma-separated dependency scopes to scan. Must include release or develop.
-            Values: release, develop, optional, transitive. Default (omit): release only.
-            Example: "release,develop" or "release,develop,optional,transitive".
+        check_deps: Comma-separated dependency scopes to scan. Must include release.
+            Values: release, transitive. Default (omit): release only.
+            Example: "release" or "release,transitive". Looked-up dependencies of a
+            PURL carry no development or optional label, so rl-protect ignores develop
+            and optional here with a warning.
 
         The remaining arguments select a specific artifact for a target platform, so the
         scan assesses the file that would actually be installed. PyPI packages only.
@@ -373,6 +375,7 @@ async def rl_protect_scan_manifest(
     report_name: str,
     profile: str | None = None,
     check_deps: str | None = None,
+    manifest_format: str | None = None,
     target_python: str | None = None,
     target_platform: str | None = None,
     target_os: str | None = None,
@@ -388,6 +391,11 @@ async def rl_protect_scan_manifest(
       Node.js  package.json, package-lock.json, pnpm-lock.yaml, yarn.lock (Classic)
       Python   requirements.txt, pyproject.toml, setup.cfg, poetry.lock, uv.lock
       Ruby     Gemfile, gemspec, Gemfile.lock
+      .NET     packages.config
+      Java     pom.xml (read with its parent POMs and modules)
+    Any .txt file whose name contains "requirements" (requirements-dev.txt,
+    test-requirements.txt, ...) is read as requirements.txt. For any other file name,
+    set manifest_format to the manifest type the file contains.
     Prefer the lock file when the project has one — it pins exact versions.
 
     IMPORTANT — Volume mount required: The MCP server runs inside a Docker container
@@ -458,11 +466,17 @@ async def rl_protect_scan_manifest(
         check_deps: Comma-separated dependency scopes to scan. Must include release or develop.
             Values: release, develop, optional, transitive. Default (omit): release only.
             Example: "release,develop" or "release,develop,optional,transitive".
+        manifest_format: Manifest type to read the file as, for a file whose name is not one
+            of the supported names above, e.g. "requirements.txt" for "/project/deps.txt".
+            One of: package.json, package-lock.json, yarn.lock, pnpm-lock.yaml,
+            pyproject.toml, requirements.txt, setup.cfg, poetry.lock, uv.lock, Gemfile,
+            Gemfile.lock, gemspec, packages.config, pom.xml. Omit for supported file names.
 
         The remaining arguments select a specific artifact for a target platform, so the
         scan assesses the file that would actually be installed. PyPI packages only, so
-        they have no effect on a package.json or Gemfile scan. Use them when you know the
-        deployment target, for example from a Dockerfile base image or a CI matrix.
+        they have no effect on a package.json, Gemfile, packages.config or pom.xml scan.
+        Use them when you know the deployment target, for example from a Dockerfile base
+        image or a CI matrix.
         Omit them all to assess each package as a whole.
 
         target_python: Target Python version, e.g. "3.12" or "312". Required to enable
@@ -482,6 +496,8 @@ async def rl_protect_scan_manifest(
             when omitted.
     """
     extra_args = ["--check-deps", check_deps] if check_deps else []
+    if manifest_format:
+        extra_args += ["--format", manifest_format]
     extra_args += _target_args(
         target_python=target_python,
         target_os=target_os,
